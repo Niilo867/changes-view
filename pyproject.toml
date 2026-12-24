@@ -1,0 +1,11 @@
+# Tool settings only: this project has no dependencies and is not installed with pip.
+[tool.ruff]
+target-version = "py311"
+line-length = 150
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+ignore = [
+  "E501", # long prompt, word lists and HTML read better unbroken
+  "B905", # zip over uneven lengths is intentional
+]

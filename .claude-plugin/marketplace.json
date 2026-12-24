@@ -1,0 +1,12 @@
+{
+  "name": "changes-view",
+  "description": "Marketplace for the changes-view plugin.",
+  "owner": { "name": "Niilo" },
+  "plugins": [
+    {
+      "name": "changes-view",
+      "source": "./",
+      "description": "Shows a Git change as a page in the browser, starting from your ideas instead of files."
+    }
+  ]
+}
