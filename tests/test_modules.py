@@ -1,7 +1,6 @@
 import unittest
-import xml.dom.minidom
 
-from changes_view import diagram, modules
+from changes_view import modules
 
 from tests.test_collect import RepoCase
 
@@ -20,6 +19,25 @@ class ImportTest(unittest.TestCase):
             {("packages/web/src/a.ts", "packages/web/src/lib/b.ts"), ("packages/web/src/a.ts", "packages/shared/"),
              ("packages/web/src/lib/b.ts", "packages/web/src/c/index.tsx")})
 
+    def test_typescript_alias_without_src(self):
+        self.assertEqual(self.edges({"web/app/page.tsx": 'import a from "@/lib/a"', "web/lib/a.ts": ""}), {("web/app/page.tsx", "web/lib/a.ts")})
+
+    def test_python_multiline_star_and_package(self):
+        self.assertEqual(self.edges({
+            "app/main.py": "from app import (\n    db,  # the database\n    util as u,\n)\nfrom .star import *\nfrom . import VERSION\n",
+            "app/__init__.py": "", "app/db.py": "", "app/util.py": "", "app/star.py": ""}),
+            {("app/main.py", f"app/{n}.py") for n in ("db", "util", "star", "__init__")})
+
+    def test_python_import_root_elsewhere(self):
+        files = {"tests/test_a.py": "from pkg import a\nimport json", "tools/scripts/pkg/a.py": "", "tools/json.py": ""}
+        self.assertEqual(self.edges(files), {("tests/test_a.py", "tools/scripts/pkg/a.py")})
+        self.assertEqual(self.edges({**files, "other/pkg/a.py": ""}), set())
+        self.assertEqual(self.edges({"tests/test_a.py": "import pkg", "src/pkg/__init__.py": ""}), {("tests/test_a.py", "src/pkg/__init__.py")})
+
+    def test_imports_of_files_that_are_gone(self):
+        files = {"a.ts": 'import "./old"', "b.ts": 'import "./moved"', "moved/index.ts": ""}
+        self.assertEqual(modules.imports(files, ["old.ts", "moved.ts"]), [["a.ts", "old.ts"], ["b.ts", "moved/index.ts"]])
+
     def test_python_go_rust(self):
         self.assertEqual(self.edges({"app/main.py": "from app.db import x\nimport os\nfrom . import util", "app/db.py": "", "app/util.py": ""}),
                          {("app/main.py", "app/db.py"), ("app/main.py", "app/util.py")})
@@ -27,35 +45,6 @@ class ImportTest(unittest.TestCase):
                          {("main.go", "internal/p/")})
         self.assertEqual(self.edges({"src/main.rs": "mod ui;\nuse crate::net::x;", "src/ui.rs": "", "src/net/mod.rs": ""}),
                          {("src/main.rs", "src/ui.rs"), ("src/main.rs", "src/net/mod.rs")})
-
-
-class ViewTest(unittest.TestCase):
-    def test_views_drill_down_to_changed_file(self):
-        files = ["README.md", "src/api/a.ts", "src/api/b.ts", "src/ui/deep/er/c.ts"]
-        change = {"repo": "demo", "map": {"files": files, "edges": [["src/ui/deep/er/c.ts", "src/api/a.ts"]]},
-                  "files": [{"id": "f1", "path": "src/api/a.ts", "status": "changed", "added": 1, "deleted": 0}]}
-        html = modules.html(change, {"f1": "Does <b>things</b>"})
-        self.assertIn('data-file="f1"', html)
-        self.assertIn("1 changed", html)
-        self.assertNotIn("<b>things", html)
-        xml.dom.minidom.parseString(f"<x>{html}</x>")
-
-    def test_large_view_is_capped_but_keeps_changed(self):
-        files = [f"src/f{i:03}.ts" for i in range(200)]
-        change = {"repo": "demo", "map": {"files": files, "edges": []},
-                  "files": [{"id": "f1", "path": "src/f199.ts", "status": "new", "added": 1, "deleted": 0}]}
-        html = modules.html(change, {})
-        self.assertIn("f199.ts", html)
-        self.assertLess(html.count('class="card'), 80)
-
-
-class DiagramTest(unittest.TestCase):
-    def test_cycles_self_edges_and_isolated_cards(self):
-        cards = [{"key": k, "title": f"Card {k}", "lines": ["x & y"], "badge": "", "attrs": "", "css": ""} for k in "abcdef"]
-        svg = diagram.cards(cards, [("a", "b"), ("b", "c"), ("c", "a"), ("d", "d"), ("a", "c"), ("a", "e")])
-        xml.dom.minidom.parseString(svg)
-        for k in "abcdef":
-            self.assertIn(f"Card {k}", svg)
 
 
 class SnapshotTest(RepoCase):

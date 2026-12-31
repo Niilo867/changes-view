@@ -1,6 +1,6 @@
 {
   "name": "changes-view",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "description": "Shows a Git change as a page in the browser, starting from your ideas instead of files.",
   "author": { "name": "Niilo" },
   "license": "MIT",

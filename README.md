@@ -2,7 +2,7 @@
 
 **Understand what AI changed in your repo.** A Claude Code plugin that shows a Git change as a page in your browser. It starts from your ideas, not from files: what did you want, what came of it, what is missing, and what did you never ask for?
 
-![Tree design: ideas on the left, details of one idea on the right](docs/images/tree.png)
+![One lane per idea: what you wanted, what changed and what it could break](docs/images/overview.png)
 
 ## Installation
 
@@ -34,21 +34,22 @@ Examples with the short name:
 | `/changes <commit>` | that commit |
 | `/changes main..feature` | what the branch `feature` changed |
 | `/changes sonnet ...` | the same with another model: `haiku` (default), `sonnet` or `opus` |
-| `/changes tour ...` | the same, but opens another design |
 
 The interface is in English. The explanations follow the language of your prompts.
 
-## Designs
+## The page
 
-Every run builds all three from the same answer, at no extra cost. In Tree and Tour you can switch at the top right.
+Every idea is one lane, read from left to right: what you wanted, what changed, what it could break.
 
-| Design | Idea |
-|---|---|
-| `tree` (default) | Just the tree of your ideas at first. A click shows exactly one thing next to it, with one picture at most. |
-| `tour` | Every idea is a stop on a line, one visible at a time. Use the arrow keys to move on. |
-| `v1` | The original: everything on one page, with modules to click through. |
+- **Warnings are marked everywhere they matter**, on the idea, the changed file and the affected file:
+  - `could break`: a file that was not changed but uses something that was. `missing import` if that file was deleted or moved.
+  - `no new test`: code was changed, but no test that belongs to it.
+  - `partial`, `missing`, `not requested`: how an idea compares with what you asked for.
+- **Colours have a fixed meaning.** Cool colours tell the ideas apart, warm colours mean "look here", green means there is nothing to check.
+- **The tiles at the top filter**, a click on an idea or file opens its details and diff next to it, `Esc` closes them.
+- **Light and dark** follow your system. The ◐ button switches.
 
-![Tour design: every idea is a stop](docs/images/tour.png)
+`could break` and `no new test` are computed locally from imports and file names. They cost no tokens and can miss links.
 
 ## Price
 
@@ -80,7 +81,7 @@ Without a chat, straight from the terminal in any repo:
 
 ```
 python <path>/skills/changes/scripts/changes.py run
-python <path>/skills/changes/scripts/changes.py redraw <folder> tour    # redraw an old page, free
+python <path>/skills/changes/scripts/changes.py redraw <folder>    # redraw an old page, free
 ```
 
 See [docs/architecture.md](docs/architecture.md) for how it all fits together.

@@ -1,7 +1,7 @@
 ---
 name: changes
-description: Shows a Git change as a page in the browser, starting from the user's ideas - intent, idea tree, before/after, structure, history, diff, modules and price. Use when the user types /changes or asks to see, visualize or understand what was changed in a repo, a commit or a branch, especially changes made by AI.
-argument-hint: "[haiku | sonnet | opus] [tree | tour | v1] [commit | a..b]"
+description: Shows a Git change as a page in the browser, starting from the user's ideas - intent, ideas, before/after, what could break, missing tests, history, diff and price. Use when the user types /changes or asks to see, visualize or understand what was changed in a repo, a commit or a branch, especially changes made by AI.
+argument-hint: "[haiku | sonnet | opus] [commit | a..b]"
 ---
 
 # /changes
@@ -28,8 +28,8 @@ The scripts do the work and call Claude separately and cheaply. Do not read the 
 
 4. Answer briefly: the intent, ideas marked `missing`, `partial` or `unrequested`, the actual price and the path of the page. Do not change anything in the repo.
 
-If the user only wants the same page in another design, this is enough and free:
+To rebuild an existing page after an update, this is enough and free:
 
 ```
-python "${CLAUDE_SKILL_DIR}/scripts/changes.py" redraw "<folder>" tour
+python "${CLAUDE_SKILL_DIR}/scripts/changes.py" redraw "<folder>"
 ```

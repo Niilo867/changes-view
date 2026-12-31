@@ -1,9 +1,9 @@
 """Usage:
 
-changes.py prepare "<model? design? commit|a..b?>" [--session ID]   read the change and estimate the price
-changes.py build <folder>                                           ask Claude and build the page in every design
-changes.py redraw <folder> [tree|tour|v1]                           rebuild the designs, without Claude and free of charge
-changes.py run "<...>"                                              prepare and build, straight from the terminal
+changes.py prepare "<model? commit|a..b?>" [--session ID]   read the change and estimate the price
+changes.py build <folder>                                   ask Claude and build the page
+changes.py redraw <folder>                                  rebuild the page, without Claude and free of charge
+changes.py run "<...>"                                      prepare and build, straight from the terminal
 """
 import json
 import os
@@ -12,10 +12,8 @@ import webbrowser
 from datetime import datetime
 from pathlib import Path
 
-from . import explain, intent, modules
+from . import checks, explain, intent, modules, page
 from .collect import ChangeError, collect
-from .pages import original, tour, tree
-from .pages.nav import PAGES
 
 OUT = Path.home() / ".claude" / "changes-view"
 ASK_ABOVE = 0.05
@@ -27,14 +25,13 @@ def cents(usd):
 
 def prepare(text, session=None):
     words = text.split()
-    model, design = "haiku", "tree"
-    while words and words[0].lower() in (*explain.PRICES, *PAGES):
-        word = words.pop(0).lower()
-        model, design = (word, design) if word in explain.PRICES else (model, word)
+    model = "haiku"
+    while words and words[0].lower() in explain.PRICES:
+        model = words.pop(0).lower()
     change = collect(Path.cwd(), " ".join(words) or None)
-    change["map"] = modules.repo_map(Path(change["root"]), change["rev"])
+    change["map"] = modules.repo_map(Path(change["root"]), change["rev"], checks.gone(change))
     change["prompts"] = intent.read(change, session)
-    change["model"], change["design"] = model, design
+    change["model"] = model
     folder = OUT / change["repo"] / datetime.now().strftime("%Y-%m-%d_%H%M%S_%f")
     folder.mkdir(parents=True)
     (folder / "change.json").write_text(json.dumps(change, ensure_ascii=False), encoding="utf-8")
@@ -46,16 +43,15 @@ def prepare(text, session=None):
     return folder, high
 
 
-def draw(folder, change, x, design):
-    """Writes every design and returns the page of the requested one."""
-    for name, make in (("v1", original.page), ("tree", tree.page), ("tour", tour.page)):
-        (folder / PAGES[name]).write_text(make(change, x), encoding="utf-8")
-    return (folder / PAGES.get(design, PAGES["tree"])).resolve()
+def draw(folder, change, x):
+    target = (folder / "index.html").resolve()
+    target.write_text(page.page(change, x), encoding="utf-8")
+    return target
 
 
-def redraw(folder, design, show=True):
+def redraw(folder, show=True):
     change, x = (json.loads((folder / n).read_text(encoding="utf-8")) for n in ("change.json", "explain.json"))
-    target = draw(folder, change, x, design)
+    target = draw(folder, change, x)
     print(f"Page: {target}")
     if show:
         webbrowser.open(target.as_uri())
@@ -65,7 +61,7 @@ def build(folder, show=True):
     change = json.loads((folder / "change.json").read_text(encoding="utf-8"))
     x = explain.ask(change, change["prompts"], change["model"])
     (folder / "explain.json").write_text(json.dumps(x, ensure_ascii=False, indent=1), encoding="utf-8")
-    target = draw(folder, change, x, change.get("design"))
+    target = draw(folder, change, x)
     cost = x["cost"]
     print(f"Page: {target}\nPrice: {cost['usd'] * 100:.2f} US cents, {cost['input']} tokens in, {cost['output']} out ({cost['model']})\n"
           f"Intent: {x['intent']}")
@@ -91,7 +87,7 @@ def main(argv):
         if argv[0] == "build":
             build(Path(argv[1]), show)
         elif argv[0] == "redraw":
-            redraw(Path(argv[1]), (argv[2:3] or ["tree"])[0], show)
+            redraw(Path(argv[1]), show)
         else:
             folder, high = prepare(" ".join(argv[1:]), session)
             if argv[0] == "run":
